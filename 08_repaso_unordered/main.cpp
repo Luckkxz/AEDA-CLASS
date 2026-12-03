@@ -8,6 +8,7 @@
 #include <format>
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include "../01_Buildingblocks/helpers.h"
 
 // ============================================================================
@@ -382,6 +383,56 @@ void leccion_42_gran_tabla_comparativa() {
     std::cout << "   -> RESPUESTA: Porque los buckets se implementan como listas simplemente enlazadas (un solo puntero next)." << std::endl;
 }
 
+// ============================================================================
+// LECCION 42B: Matematica Hash de PPT Sem 11 (Multiply-Shift & Polinomial)
+// ============================================================================
+void leccion_42b_multiply_shift_y_polinomial() {
+    std::cout << "\n==================================================" << std::endl;
+    std::cout << "LECCION 42B: Multiply-Shift (Knuth) y Hash Polinomial" << std::endl;
+    std::cout << "==================================================" << std::endl;
+
+    /*
+     * TEORIA EXACTA DE LA PPT SEMANA 11 (DIAPOSITIVAS 5 - 9):
+     *
+     * 1. DEFINICION FORMAL: h: K -> [0, N - 1]
+     *    Propiedades exigidas a toda buena funcion hash:
+     *    - Determinismo (misma clave -> mismo hash siempre).
+     *    - Distribucion uniforme (minimiza colisiones).
+     *    - Eficiencia computacional (rapida en CPU).
+     *
+     * 2. METODO MULTIPLY-SHIFT (Knuth / Dietzfelbinger):
+     *    Evita divisiones flotantes y operadores modulo (%) costosos en CPU:
+     *          hash(x) = floor( ((z * x) mod 2^w) / 2^(w - d) )
+     *    - w: ancho de palabra en bits (32 o 64 bits).
+     *    - d: exponente del tamano de la tabla (N = 2^d buckets).
+     *    - z: entero IMPAR aleatorio en [1, 2^w - 1].
+     *    - En C++: `mod 2^w` ocurre GRATIS por desbordamiento natural de `uint32_t`/`uint64_t`,
+     *      y dividir por `2^(w-d)` es un simple desplazamiento `>> (w - d)`!
+     *
+     * 3. PIGEONHOLE PRINCIPLE (Principio del Palomar) Y CHAINING:
+     *    Como |K| >> N, las colisiones (x1 != x2 con h(x1) == h(x2)) son inevitables.
+     *    Ventaja de Separate Chaining en C++: NO sufre de aglutinamiento primario
+     *    (Primary Clustering), a diferencia del direccionamiento abierto (Linear Probing).
+     */
+
+    // Ejemplo exacto de la Diapositiva 7: w = 8 bits (mod 256), d = 3 (8 buckets), z = 151
+    constexpr uint8_t w = 8, d = 3, z = 151;
+    uint8_t x = 42;
+    uint8_t prod_mod = static_cast<uint8_t>(z * x); // (151 * 42) mod 256 = 6342 mod 256 = 198
+    uint8_t idx_int = prod_mod >> (w - d);           // 198 >> 5 = 6
+    std::cout << std::format("Multiply-Shift (w=8, d=3, z=151) para x=42: (z*x)%256 = {} -> bucket = {}",
+                             prod_mod, idx_int) << std::endl;
+
+    // Hashing polinomial para strings: h = (h * 31 + c) sobre "AB"
+    uint8_t h = 0;
+    for (unsigned char c : std::string("AB")) {
+        h = static_cast<uint8_t>(h * 31 + c); // mod 256 automatico en uint8_t
+    }
+    uint8_t idx_str = h >> (w - d); // 33 >> 5 = 1
+    std::cout << std::format("Hash Polinomial (base 31, mod 256) para \"AB\": h = {} -> bucket = {}",
+                             h, idx_str) << std::endl;
+}
+
 int main() {
     std::cout << "===========================================================" << std::endl;
     std::cout << "   REPASO AEDA - SEMANA 10: ARBOLES BST/AVL Y TABLAS HASH  " << std::endl;
@@ -394,6 +445,7 @@ int main() {
     leccion_40_factor_carga_y_rehashing();
     leccion_41_extract_node_handles_merge();
     leccion_42_gran_tabla_comparativa();
+    leccion_42b_multiply_shift_y_polinomial();
 
     return 0;
 }
